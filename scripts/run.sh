@@ -42,6 +42,8 @@ case " $* " in
     dsh "IDROID_PANEL_BIND=127.0.0.1 '$run/ikernel' --root '$D/root' --scratch '$run' --panel-port $port $* $port"
     exit ;;
 esac
+# IDROID_HOST_UMASK: the umask ikernel is started with (the app's is 077, adb shell's 0).
+UMASK=${IDROID_HOST_UMASK:+umask $IDROID_HOST_UMASK; }
 if [ "${IDROID_TARGET:-shell}" = app ]; then
   if [ "${IDROID_PREPARE:-}" != skip ]; then
     dsh "[ -e $D/root/sbin/launchd ]" || { echo "the app has no firmware on $ANDROID_SERIAL (scripts/demo.sh)" >&2; exit 1; }
@@ -53,7 +55,7 @@ if [ "${IDROID_TARGET:-shell}" = app ]; then
   else
     dstop $DEV/ikernel  # what an earlier run left running
   fi
-  adb shell "$AS $DEV/ikernel --root $D/root --scratch $DEV/run --panel-port 0 $*"
+  adb shell "$UMASK$AS $DEV/ikernel --root $D/root --scratch $DEV/run --panel-port 0 $*"
   exit
 fi
 if [ "${IDROID_TARGET:-shell}" = local ]; then
@@ -71,6 +73,7 @@ if [ "${IDROID_TARGET:-shell}" = local ]; then
   else
     dkill
   fi
+  [ -n "${IDROID_HOST_UMASK:-}" ] && umask "$IDROID_HOST_UMASK"
   exec "$IK" --root "$D/root" --panel-port 0 "$@"
 fi
 if [ "${IDROID_PREPARE:-}" != skip ]; then
@@ -86,4 +89,4 @@ if [ "${IDROID_PREPARE:-}" != skip ]; then
 else
   adb shell "sh $D/kill-guests.sh" || true
 fi
-adb shell "$D/ikernel --root $D/root $*"
+adb shell "$UMASK$D/ikernel --root $D/root $*"

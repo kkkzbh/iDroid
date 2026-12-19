@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <dirent.h>
 #include <signal.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <chrono>
@@ -93,6 +94,12 @@ void host_rejects_syscall(int, siginfo_t* si, void*) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  // XNU starts the first process with umask 022 (CMASK) and each later one with its parent's.
+  // The guest's umask is ikernel's own (bsd_fs.cpp, umask), and what ikernel is started with
+  // is the host's: an Android app's processes have 077 from the zygote, adb shell's 0. Under
+  // 077 every file and folder the guest made was its owner's alone, where macOS makes them
+  // readable to all.
+  umask(022);
   {
     struct sigaction sa{};
     sa.sa_sigaction = host_rejects_syscall;
