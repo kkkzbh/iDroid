@@ -467,9 +467,9 @@ int clone_entry(char* src, char* dst, bool own, CloneScratch& scratch, int depth
       d::get_guest_crtime(src, -1, false, &sec, &nsec);  // leaves them where none is recorded
       d::set_guest_crtime(dst, -1, sec, nsec, false);
     }
-    uint32_t gperms = guest.st_mode & 07777;
-    uint32_t hperms = (st.st_mode & 07777) | (S_ISDIR(st.st_mode) ? 0700 : 0600);
-    if (gperms != hperms) d::set_guest_mode(dst, -1, gperms, false);
+    // The copy was made through the host, under the caller's umask; a clone keeps the
+    // source's mode whatever the umask, so it is set, not compared with what was asked for.
+    d::set_guest_mode(dst, -1, guest.st_mode & 07777, false);
     uint32_t fl = d::get_guest_flags(src, -1, false);
     if (d::g_macos_ssv) fl &= ~d::UF_TRACKED_;  // A copy has no claim on the source's versions.
     if (fl) d::set_guest_flags(dst, -1, fl, false);
